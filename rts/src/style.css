@@ -123,7 +123,7 @@ html, body, #app {
 }
 
 .evo-box {
-  width: 190px;
+  width: 232px;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -132,6 +132,8 @@ html, body, #app {
 .evo-head {
   display: flex;
   justify-content: space-between;
+  gap: 8px;
+  white-space: nowrap;
   font-size: 10px;
   letter-spacing: 0.08em;
   color: #f3c29c;
@@ -599,7 +601,7 @@ html, body, #app {
     height: 174px;
   }
   .evo-box {
-    width: 155px;
+    width: 192px;
   }
   .sel-primary {
     min-width: 210px;

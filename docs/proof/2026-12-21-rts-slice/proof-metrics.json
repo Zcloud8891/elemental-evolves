@@ -1,0 +1,92 @@
+{
+  "r1080": {
+    "resolution": "1920x1080",
+    "pausedCheck": true,
+    "consoleErrors": [],
+    "failedRequests": [],
+    "peakFps": {
+      "avg": 60,
+      "p1Low": 59.5,
+      "frames": 218,
+      "units": 20
+    },
+    "finalState": {
+      "time": 45.87,
+      "paused": false,
+      "winner": "fire",
+      "fireWallHp": 2400,
+      "waterWallHp": 0,
+      "fireTier": 3,
+      "waterTier": 3,
+      "fireKills": 21,
+      "fireEvo": 6,
+      "fireEssence": 107,
+      "fireUnits": 15,
+      "waterUnits": 11,
+      "fireBuildings": 3,
+      "fireCores": 4,
+      "particles": 169,
+      "lastEvolution": {
+        "time": 44.21590000000024,
+        "x": 1337.971150021612,
+        "y": 500.9857902324551,
+        "faction": "water",
+        "tier": 3,
+        "name": "Abyssal Leviathan"
+      },
+      "battleFocus": {
+        "x": 1286.1386061157748,
+        "y": 529.3823536175487,
+        "intensity": 24
+      },
+      "fpsAvg": 57.9,
+      "fps1Low": 29.9,
+      "frameCount": 600
+    }
+  },
+  "r800": {
+    "resolution": "1280x800",
+    "pausedCheck": true,
+    "consoleErrors": [],
+    "failedRequests": [],
+    "peakFps": {
+      "avg": 60,
+      "p1Low": 59.5,
+      "frames": 216,
+      "units": 19
+    },
+    "finalState": {
+      "time": 43.53,
+      "paused": false,
+      "winner": "fire",
+      "fireWallHp": 2400,
+      "waterWallHp": 0,
+      "fireTier": 2,
+      "waterTier": 3,
+      "fireKills": 19,
+      "fireEvo": 3,
+      "fireEssence": 80,
+      "fireUnits": 22,
+      "waterUnits": 10,
+      "fireBuildings": 3,
+      "fireCores": 4,
+      "particles": 257,
+      "lastEvolution": {
+        "time": 40.899400000000064,
+        "x": 1379.2473723137034,
+        "y": 520.2429845757518,
+        "faction": "water",
+        "tier": 3,
+        "name": "Abyssal Leviathan"
+      },
+      "battleFocus": {
+        "x": 1465.5409101986593,
+        "y": 558.4479640053629,
+        "intensity": 18
+      },
+      "fpsAvg": 60,
+      "fps1Low": 59.5,
+      "frameCount": 600
+    }
+  }
+}
