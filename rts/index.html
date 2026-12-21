@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="robots" content="noindex,nofollow" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Elemental Evolves — RTS Vertical Slice</title>
+</head>
+<body>
+  <div id="app">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Top Tactical Bar -->
+    <header id="hud-top" class="hud-panel">
+      <div class="top-left">
+        <div class="faction-badge" id="player-badge">
+          <span class="badge-dot"></span>
+          <span class="badge-name" id="player-faction-name">FIRE</span>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-label">ESSENCE</span>
+          <span class="stat-val" id="stat-essence">180</span>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-label">CORES</span>
+          <span class="stat-val" id="stat-cores">1/4</span>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-label">ARMY</span>
+          <span class="stat-val" id="stat-army">6/60</span>
+        </div>
+        <div class="evo-box">
+          <div class="evo-head">
+            <span id="evo-tier-label">TIER 1 · EMBERLING</span>
+            <span id="evo-kills-label">0 / 8 KILLS</span>
+          </div>
+          <div class="evo-track"><div class="evo-fill" id="evo-fill"></div></div>
+        </div>
+      </div>
+
+      <div class="top-center">
+        <div class="wall-bar player-wall">
+          <span class="wall-lbl">FIRE WALL</span>
+          <div class="wall-track"><div class="wall-fill" id="fire-wall-fill"></div></div>
+          <span class="wall-num" id="fire-wall-num">2400</span>
+        </div>
+        <div class="match-clock" id="match-clock">00:00</div>
+        <div class="wall-bar enemy-wall">
+          <span class="wall-num" id="water-wall-num">2400</span>
+          <div class="wall-track"><div class="wall-fill" id="water-wall-fill"></div></div>
+          <span class="wall-lbl">WATER WALL</span>
+        </div>
+      </div>
+
+      <div class="top-right">
+        <span class="fps-chip" id="fps-chip">60 FPS</span>
+        <button class="hud-btn small" id="btn-pause" title="Pause (P / Esc)">PAUSE</button>
+      </div>
+    </header>
+
+    <!-- Event Banner (Evolutions, Core Claims, Wall Warnings) -->
+    <div id="event-banner" class="hidden"></div>
+
+    <!-- Bottom RTS Command Deck -->
+    <footer id="hud-bottom">
+      <section id="minimap-panel" class="hud-panel">
+        <div class="panel-header">
+          <span>TACTICAL RADAR</span>
+          <span class="hint">LMB PAN · RMB MARCH</span>
+        </div>
+        <canvas id="minimap-canvas" width="232" height="148"></canvas>
+      </section>
+
+      <section id="selection-panel" class="hud-panel">
+        <div class="panel-header">
+          <span id="sel-title">COMMAND READY</span>
+          <span class="hint" id="sel-groups">GROUPS 1-5 · BOX SELECT · RMB COMMAND</span>
+        </div>
+        <div id="sel-body">
+          <div id="sel-empty">
+            Drag to box-select units. Right-click to march, claim cores, or assault the Water Wall.
+            <div class="key-strip">
+              <span><b>WASD</b> Camera</span>
+              <span><b>Q/W/E</b> Build</span>
+              <span><b>Ctrl+1-5</b> Group</span>
+              <span><b>A</b> Attack-Move</span>
+              <span><b>Space</b> Home</span>
+            </div>
+          </div>
+          <div id="sel-details" class="hidden">
+            <div class="sel-primary">
+              <div class="sel-icon" id="sel-icon"></div>
+              <div class="sel-meta">
+                <div class="sel-name" id="sel-name">Emberling</div>
+                <div class="sel-sub" id="sel-sub">T1 Striker · Fast · Splash Hit</div>
+                <div class="sel-hp-track"><div class="sel-hp-fill" id="sel-hp-fill"></div></div>
+                <div class="sel-stats" id="sel-stats">HP 110/110 · DMG 16 · KILLS 0</div>
+              </div>
+            </div>
+            <div class="sel-grid" id="sel-grid"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="command-panel" class="hud-panel">
+        <div class="panel-header">
+          <span>FABRICATION &amp; ORDERS</span>
+          <span class="hint" id="build-hint">HOTKEYS</span>
+        </div>
+        <div class="cmd-grid">
+          <button class="cmd-btn" data-action="build-relay" id="btn-build-relay">
+            <span class="cmd-key">Q</span>
+            <span class="cmd-name">Forge Relay</span>
+            <span class="cmd-cost">90 ESS</span>
+          </button>
+          <button class="cmd-btn" data-action="build-turret" id="btn-build-turret">
+            <span class="cmd-key">W</span>
+            <span class="cmd-name">Aegis Turret</span>
+            <span class="cmd-cost">75 ESS</span>
+          </button>
+          <button class="cmd-btn" data-action="build-conduit" id="btn-build-conduit">
+            <span class="cmd-key">E</span>
+            <span class="cmd-name">Evo Conduit</span>
+            <span class="cmd-cost">130 ESS</span>
+          </button>
+          <button class="cmd-btn" data-action="train-t1" id="btn-train-t1">
+            <span class="cmd-key">Z</span>
+            <span class="cmd-name">Emberling</span>
+            <span class="cmd-cost">30 ESS</span>
+          </button>
+          <button class="cmd-btn" data-action="train-t2" id="btn-train-t2">
+            <span class="cmd-key">X</span>
+            <span class="cmd-name">Cinderhound</span>
+            <span class="cmd-cost">65 ESS</span>
+          </button>
+          <button class="cmd-btn" data-action="train-t3" id="btn-train-t3">
+            <span class="cmd-key">C</span>
+            <span class="cmd-name">Pyre Titan</span>
+            <span class="cmd-cost">120 ESS</span>
+          </button>
+          <button class="cmd-btn order-btn" data-action="order-attack" id="btn-order-attack">
+            <span class="cmd-key">A</span>
+            <span class="cmd-name">Attack-Move</span>
+            <span class="cmd-cost">SELECTED</span>
+          </button>
+          <button class="cmd-btn order-btn" data-action="order-rally" id="btn-order-rally">
+            <span class="cmd-key">R</span>
+            <span class="cmd-name">March All</span>
+            <span class="cmd-cost">ENEMY WALL</span>
+          </button>
+          <button class="cmd-btn order-btn" data-action="order-home" id="btn-order-home">
+            <span class="cmd-key">SPC</span>
+            <span class="cmd-name">Center Base</span>
+            <span class="cmd-cost">CAMERA</span>
+          </button>
+        </div>
+      </section>
+    </footer>
+
+    <!-- Pause & Settings Overlay -->
+    <div id="pause-overlay" class="modal-backdrop hidden">
+      <div class="modal-card hud-panel">
+        <div class="modal-tag">TACTICAL PAUSE</div>
+        <h2>ELEMENTAL EVOLVES</h2>
+        <p class="modal-sub">Five Lands · One Wall · Vertical Slice (Fire vs Water)</p>
+        <div class="settings-list">
+          <label class="setting-row">
+            <span>Master Volume</span>
+            <input type="range" id="set-volume" min="0" max="100" value="45" />
+          </label>
+          <label class="setting-row">
+            <span>Screen Shake on Explosions</span>
+            <input type="checkbox" id="set-shake" checked />
+          </label>
+          <label class="setting-row">
+            <span>Camera Pan Speed</span>
+            <input type="range" id="set-camspeed" min="400" max="1400" value="820" />
+          </label>
+        </div>
+        <div class="modal-actions">
+          <button class="hud-btn primary" id="btn-resume">RESUME MATCH</button>
+          <button class="hud-btn" id="btn-restart-pause">RESTART</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Victory / Defeat Overlay -->
+    <div id="end-overlay" class="modal-backdrop hidden">
+      <div class="modal-card hud-panel end-card">
+        <div class="modal-tag" id="end-tag">WALL BREACHED</div>
+        <h2 id="end-title">VICTORY</h2>
+        <p class="modal-sub" id="end-sub">The Water Wall has fallen. Fire claims the sector.</p>
+        <div class="end-stats" id="end-stats"></div>
+        <div class="modal-actions">
+          <button class="hud-btn primary" id="btn-rematch">PLAY AGAIN</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
