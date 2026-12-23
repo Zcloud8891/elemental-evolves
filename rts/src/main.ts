@@ -312,6 +312,7 @@ window.addEventListener("keyup", (e) => {
 
 // FPS telemetry
 const frameTimes: number[] = [];
+const allFrameMs: number[] = [];
 let lastTs = performance.now();
 let smoothFps = 60;
 let uiAccum = 0;
@@ -360,6 +361,26 @@ function computeFpsStats(): { avg: number; p1Low: number; count: number } {
   resetFpsWindow: () => {
     frameTimes.length = 0;
   },
+  getFpsAll: () => {
+    if (allFrameMs.length === 0) return { avg: 60, p1Low: 60, frames: 0 };
+    const sorted = allFrameMs.slice().sort((a, b) => b - a);
+    const avgMs = allFrameMs.reduce((a, v) => a + v, 0) / allFrameMs.length;
+    const p1 = sorted[Math.floor(sorted.length * 0.01)] || avgMs;
+    return {
+      avg: Number((1000 / Math.max(1, avgMs)).toFixed(1)),
+      p1Low: Number((1000 / Math.max(1, p1)).toFixed(1)),
+      frames: allFrameMs.length,
+    };
+  },
+  getSlowFrames: () => {
+    const out: { i: number; ms: number; t: number }[] = [];
+    let acc = 0;
+    allFrameMs.forEach((ms, i) => {
+      acc += ms;
+      if (ms > 20) out.push({ i, ms: Math.round(ms * 10) / 10, t: Math.round(acc / 100) / 10 });
+    });
+    return { total: allFrameMs.length, slow: out.length, list: out.slice(0, 80) };
+  },
   setAutoplay: (on: boolean) => {
     sim.autoplay = on;
   },
@@ -375,6 +396,7 @@ function loop(now: number): void {
 
   if (frameTimes.length >= 600) frameTimes.shift();
   frameTimes.push(rawMs);
+  allFrameMs.push(rawMs);
   smoothFps = smoothFps * 0.9 + (1000 / rawMs) * 0.1;
 
   // Keyboard camera pan (WASD + Arrows)

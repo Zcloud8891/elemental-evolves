@@ -1,3 +1,4 @@
+import { BALANCE } from "./balance";
 import { Camera, ISO_X, ISO_Y, WORLD_SIZE, worldToIso } from "./iso";
 import { GameSim } from "./sim";
 import {
@@ -719,16 +720,36 @@ export class GameRenderer {
     const spec = UNIT_SPECS[u.faction][u.tier];
     const dir = worldToIso(Math.cos(u.angle), Math.sin(u.angle));
     const screenAngle = Math.atan2(dir.iy, dir.ix);
+    const k = BALANCE.unitDrawScale;
+    const R = spec.radius * k;
 
     ctx.save();
     ctx.translate(ix, iy);
 
+    // Team-color ground plate: every unit stands on its land's color, readable at 1280x800
+    ctx.fillStyle = theme.glow;
+    ctx.beginPath();
+    ctx.ellipse(0, 3, R * 1.25, R * 0.62, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = theme.accent;
+    ctx.lineWidth = u.faction === "fire" ? 2.2 : 2.2;
+    ctx.beginPath();
+    ctx.ellipse(0, 3, R * 1.25, R * 0.62, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    if (u.faction === "water") {
+      // Water plate gets a second inner ring so team reads by shape as well as color
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.ellipse(0, 3, R * 0.95, R * 0.47, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
     // Selection ring
     if (u.selected) {
       ctx.strokeStyle = "#5be37d";
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 2.4;
       ctx.beginPath();
-      ctx.ellipse(0, 3, spec.radius * 1.15, spec.radius * 0.58, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 3, R * 1.5, R * 0.75, 0, 0, Math.PI * 2);
       ctx.stroke();
     }
 
@@ -738,7 +759,7 @@ export class GameRenderer {
       ctx.lineWidth = 3;
       ctx.globalAlpha = Math.min(1, u.evolveFlash);
       ctx.beginPath();
-      ctx.ellipse(0, 2, spec.radius * 1.7, spec.radius * 0.85, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 2, R * 1.9, R * 0.95, 0, 0, Math.PI * 2);
       ctx.stroke();
       ctx.globalAlpha = 1;
     }
@@ -746,163 +767,157 @@ export class GameRenderer {
     // Ground contact shadow
     ctx.fillStyle = "rgba(4, 6, 9, 0.62)";
     ctx.beginPath();
-    ctx.ellipse(2, 5, spec.radius * 0.92, spec.radius * 0.46, 0, 0, Math.PI * 2);
+    ctx.ellipse(2, 5, R * 0.92, R * 0.46, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Draw distinct unit silhouette by faction & tier
+    // Distinct silhouette per land and tier (local units ~ old sprite size, scaled by k)
     ctx.save();
     ctx.translate(0, -4);
     ctx.rotate(screenAngle);
+    ctx.scale(k, k);
 
     const hull = u.flashTimer > 0 ? "#ffffff" : theme.baseMid;
     const dark = theme.baseDark;
+    const outline = "#0b0d11";
+    const poly = (pts: number[], fill: string, stroke = outline, lw = 1.4) => {
+      ctx.fillStyle = fill;
+      ctx.beginPath();
+      ctx.moveTo(pts[0], pts[1]);
+      for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]);
+      ctx.closePath();
+      ctx.fill();
+      if (stroke) {
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = lw;
+        ctx.stroke();
+      }
+    };
 
     if (u.faction === "fire") {
       if (u.tier === 1) {
-        // Emberling: fast angular striker wedge
-        ctx.fillStyle = dark;
-        ctx.beginPath();
-        ctx.moveTo(13, 0);
-        ctx.lineTo(-9, -8);
-        ctx.lineTo(-6, 0);
-        ctx.lineTo(-9, 8);
-        ctx.closePath();
-        ctx.fill();
-
-        ctx.fillStyle = hull;
-        ctx.beginPath();
-        ctx.moveTo(11, 0);
-        ctx.lineTo(-5, -5.5);
-        ctx.lineTo(-5, 5.5);
-        ctx.closePath();
-        ctx.fill();
-
+        // Emberling: small dart with a forked flame tail
+        const flick = Math.sin(time * 14 + u.id) * 1.6;
+        poly([-8, -3, -16, -7 + flick, -12, 0, -16, 7 - flick, -8, 3], theme.accent, "", 0);
+        poly([14, 0, -2, -8, -8, -5, -8, 5, -2, 8], dark);
+        poly([11, 0, -2, -5, -6, -3, -6, 3, -2, 5], hull, theme.accent, 1.1);
         ctx.fillStyle = theme.accentBright;
-        ctx.fillRect(-7, -2.5, 5, 5);
-        ctx.fillStyle = "#8a96a6";
-        ctx.fillRect(6, -1.5, 8, 3);
+        ctx.fillRect(-5, -1.5, 5, 3);
       } else if (u.tier === 2) {
-        // Cinderhound: heavy tracked assault tank
-        ctx.fillStyle = "#161a20";
-        ctx.fillRect(-14, -12, 26, 5);
-        ctx.fillRect(-14, 7, 26, 5);
-
-        ctx.fillStyle = hull;
-        ctx.fillRect(-12, -8, 23, 16);
-        ctx.strokeStyle = "#111317";
-        ctx.lineWidth = 1.4;
-        ctx.strokeRect(-12, -8, 23, 16);
-
-        // Twin glowing furnace pods
+        // Cinderhound: low four-legged hound, head and snout forward, twin furnace vents on the back
+        ctx.fillStyle = dark;
+        for (const [lx, ly] of [[-11, -11], [-11, 7], [5, -12], [5, 8]]) ctx.fillRect(lx, ly, 6, 4);
+        poly([-15, -7, 8, -8, 13, -4, 13, 4, 8, 8, -15, 7], hull);
+        poly([12, -4, 20, -2.5, 20, 2.5, 12, 4], hull); // head
+        poly([20, -1.5, 24, 0, 20, 1.5], theme.accentBright, "", 0); // snout
         ctx.fillStyle = theme.accent;
-        ctx.fillRect(-9, -6.5, 8, 3);
-        ctx.fillRect(-9, 3.5, 8, 3);
-
-        // Heavy mortar barrel
-        ctx.fillStyle = "#525e6e";
-        ctx.fillRect(3, -3, 15, 6);
+        ctx.fillRect(-10, -5, 12, 2.6);
+        ctx.fillRect(-10, 2.4, 12, 2.6);
         ctx.fillStyle = theme.accentBright;
-        ctx.fillRect(14, -2, 5, 4);
+        ctx.fillRect(14, -3.6, 2, 1.6);
+        ctx.fillRect(14, 2, 2, 1.6);
+        // tail flame
+        poly([-15, -3, -22, 0, -15, 3], theme.accent, "", 0);
       } else {
-        // Pyre Titan: towering bio-mechanical siege strider
+        // Pyre Titan: tall siege strider, wide spiked pauldrons, horned crown, heavy cannon
         const bob = Math.sin(time * 7 + u.id) * 1.4;
         ctx.translate(0, bob);
-        // Armored pauldrons
         ctx.fillStyle = dark;
-        ctx.fillRect(-18, -17, 32, 34);
-        ctx.fillStyle = hull;
-        ctx.beginPath();
-        ctx.moveTo(19, 0);
-        ctx.lineTo(6, -15);
-        ctx.lineTo(-15, -13);
-        ctx.lineTo(-18, 0);
-        ctx.lineTo(-15, 13);
-        ctx.lineTo(6, 15);
-        ctx.closePath();
-        ctx.fill();
-        ctx.strokeStyle = theme.accent;
-        ctx.lineWidth = 1.8;
-        ctx.stroke();
-
-        // Pulsing molten carapace core
+        ctx.fillRect(-14, -20, 9, 7);
+        ctx.fillRect(-14, 13, 9, 7);
+        poly([-12, -20, -4, -23, 4, -19, 6, -12, -16, -12], dark); // left pauldron spike
+        poly([-12, 20, -4, 23, 4, 19, 6, 12, -16, 12], dark); // right pauldron spike
+        poly([16, 0, 8, -13, -12, -14, -18, 0, -12, 14, 8, 13], hull, theme.accent, 1.8);
+        poly([2, -6, -4, -9, -10, -6, -10, 6, -4, 9, 2, 6], theme.accent, "", 0);
         ctx.fillStyle = theme.accentBright;
         ctx.beginPath();
-        ctx.arc(-2, 0, 6.5, 0, Math.PI * 2);
+        ctx.arc(-4, 0, 4.5, 0, Math.PI * 2);
         ctx.fill();
-
-        // Heavy siege cannon
+        // horns
+        poly([8, -9, 15, -16, 11, -7], theme.accentBright, "", 0);
+        poly([8, 9, 15, 16, 11, 7], theme.accentBright, "", 0);
         ctx.fillStyle = "#485363";
-        ctx.fillRect(8, -5.5, 18, 11);
+        ctx.fillRect(8, -5.5, 20, 11);
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 1.3;
+        ctx.strokeRect(8, -5.5, 20, 11);
         ctx.fillStyle = theme.accentBright;
-        ctx.fillRect(21, -3.5, 6, 7);
+        ctx.fillRect(24, -3.5, 5, 7);
       }
     } else {
-      // WATER FACTION
       if (u.tier === 1) {
-        // Tideborn: sleek cryo-skimmer hover silhouette
+        // Tideborn: round droplet skimmer with side fins
+        poly([-2, -12, -8, -8, -8, 8, -2, 12], dark);
         ctx.fillStyle = dark;
         ctx.beginPath();
-        ctx.ellipse(0, 0, 12, 8, 0, 0, Math.PI * 2);
+        ctx.ellipse(-1, 0, 12, 9.5, 0, 0, Math.PI * 2);
         ctx.fill();
-
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 1.3;
+        ctx.stroke();
         ctx.fillStyle = hull;
         ctx.beginPath();
-        ctx.moveTo(14, 0);
-        ctx.lineTo(-4, -7);
-        ctx.lineTo(-10, -4);
-        ctx.lineTo(-10, 4);
-        ctx.lineTo(-4, 7);
-        ctx.closePath();
+        ctx.moveTo(15, 0);
+        ctx.quadraticCurveTo(6, -8, -6, -6);
+        ctx.quadraticCurveTo(-11, 0, -6, 6);
+        ctx.quadraticCurveTo(6, 8, 15, 0);
         ctx.fill();
-
+        ctx.strokeStyle = theme.accent;
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
         ctx.fillStyle = theme.accentBright;
-        ctx.fillRect(-9, -4, 4, 2);
-        ctx.fillRect(-9, 2, 4, 2);
-        ctx.fillRect(6, -1.5, 7, 3);
+        ctx.beginPath();
+        ctx.arc(1, 0, 3, 0, Math.PI * 2);
+        ctx.fill();
       } else if (u.tier === 2) {
-        // Riptide Lancer: twin-hull armored cryo-cruiser
-        ctx.fillStyle = dark;
-        ctx.fillRect(-15, -12, 28, 6);
-        ctx.fillRect(-15, 6, 28, 6);
-        ctx.fillStyle = hull;
-        ctx.fillRect(-11, -7, 22, 14);
-        ctx.fillStyle = theme.accent;
-        ctx.fillRect(-8, -10.5, 14, 2.5);
-        ctx.fillRect(-8, 8, 14, 2.5);
-        // Twin pressure rails
+        // Riptide Lancer: long narrow lance hull, swept fins, single long lance
+        poly([-16, -5, -6, -15, 2, -6], dark);
+        poly([-16, 5, -6, 15, 2, 6], dark);
+        poly([20, 0, 6, -6, -14, -5, -18, 0, -14, 5, 6, 6], hull, theme.accent, 1.2);
         ctx.fillStyle = "#79a8c4";
-        ctx.fillRect(4, -4, 15, 2.5);
-        ctx.fillRect(4, 1.5, 15, 2.5);
+        ctx.fillRect(8, -1.4, 22, 2.8);
+        poly([30, 0, 36, 0, 30, 0], theme.accentBright, "", 0);
         ctx.fillStyle = theme.accentBright;
-        ctx.fillRect(15, -3.5, 5, 7);
+        ctx.beginPath();
+        ctx.moveTo(36, 0);
+        ctx.lineTo(29, -2.6);
+        ctx.lineTo(29, 2.6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = theme.accent;
+        ctx.fillRect(-12, -3, 6, 6);
       } else {
-        // Abyssal Leviathan: bio-tech hydro-dreadnought
+        // Abyssal Leviathan: broad whale-like dreadnought, tail fluke, dorsal fins, cryo maw
+        poly([-18, 0, -27, -13, -22, 0, -27, 13], dark); // tail fluke
+        poly([-6, -14, -12, -24, 2, -15], dark);
+        poly([-6, 14, -12, 24, 2, 15], dark);
         ctx.fillStyle = dark;
         ctx.beginPath();
-        ctx.ellipse(0, 0, 21, 17, 0, 0, Math.PI * 2);
+        ctx.ellipse(-2, 0, 22, 17, 0, 0, Math.PI * 2);
         ctx.fill();
-
         ctx.fillStyle = hull;
         ctx.beginPath();
-        ctx.moveTo(22, 0);
-        ctx.lineTo(8, -15);
-        ctx.lineTo(-16, -12);
-        ctx.lineTo(-20, 0);
-        ctx.lineTo(-16, 12);
-        ctx.lineTo(8, 15);
-        ctx.closePath();
+        ctx.moveTo(24, 0);
+        ctx.quadraticCurveTo(16, -15, -4, -14);
+        ctx.quadraticCurveTo(-20, -10, -20, 0);
+        ctx.quadraticCurveTo(-20, 10, -4, 14);
+        ctx.quadraticCurveTo(16, 15, 24, 0);
         ctx.fill();
         ctx.strokeStyle = theme.accent;
         ctx.lineWidth = 1.8;
         ctx.stroke();
-
-        // Geodesic cryo-core
         ctx.fillStyle = theme.accentBright;
         ctx.beginPath();
-        ctx.arc(-2, 0, 7, 0, Math.PI * 2);
+        ctx.arc(-3, 0, 6, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = "#6c98b5";
-        ctx.fillRect(10, -4.5, 16, 9);
+        // cryo maw ridges
+        ctx.strokeStyle = "#bdf7ff";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(12, -8);
+        ctx.lineTo(19, -3);
+        ctx.moveTo(12, 8);
+        ctx.lineTo(19, 3);
+        ctx.stroke();
       }
     }
 
@@ -913,14 +928,19 @@ export class GameRenderer {
       ctx.strokeStyle = "#7af2ff";
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.ellipse(0, 2, spec.radius * 0.95, spec.radius * 0.48, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 2, R * 0.95, R * 0.48, 0, 0, Math.PI * 2);
       ctx.stroke();
     }
 
-    // Health bar + tier pips
-    if (u.hp < u.maxHp || u.selected || u.tier >= 2) {
-      const bw = u.tier === 3 ? 38 : u.tier === 2 ? 28 : 22;
-      this.drawHpBar(ctx, 0, -spec.radius - 10, bw, 3.5, u.hp / u.maxHp, theme.accent);
+    // Health bar + tier pips (always shown so tier reads at a glance)
+    {
+      const bw = u.tier === 3 ? 44 : u.tier === 2 ? 34 : 26;
+      const by = -R - 14;
+      this.drawHpBar(ctx, 0, by, bw, 4, u.hp / u.maxHp, theme.accent);
+      for (let p = 0; p < u.tier; p++) {
+        ctx.fillStyle = theme.accentBright;
+        ctx.fillRect(-((u.tier - 1) * 5) / 2 + p * 5 - 1.6, by - 6, 3.2, 3.2);
+      }
     }
 
     ctx.restore();
