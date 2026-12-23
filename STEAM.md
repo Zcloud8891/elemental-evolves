@@ -68,3 +68,24 @@
 - Find and remove the intermittent 1080p dropped frames (profile render at max army).
 - Rung 2: add Earth, Light, Dark with distinct silhouettes; extend the headless sim to all matchups.
 - Then game feel: hit, death and evolution feedback, original SFX.
+
+### 2026-12-23 — 1080p frame pacing (`perf-1080p`, off `scale-pass`) — target NOT met
+
+**Root cause (profiled)**
+- Game JS is not the cause: sim + render + minimap cost about 1 ms per frame, including on the slow frames (max 17.5 ms once).
+- A Chrome performance trace shows the renderer main thread blocked about 15–24 ms inside the compositor `Commit`, doing almost no work. It is waiting, not computing. The `Commit` waits happen when the pre-baked terrain canvas (about 3128x1724) is blitted onto the game canvas each frame.
+- Skipping the terrain blit, or skipping rendering entirely, gave 1% low 59.5 with 0–0.2% slow frames. Disabling additive blending, backdrop-filter, or using an ImageBitmap, an `<img>`, a visible-rect crop or `willReadFrequently` did not fix it.
+- Box load matters a lot: with other jobs on the box (load average 14–19), the game fell to avg 38–43 fps. A static canvas page stayed at 60 / 59.5 under the same load.
+
+**Change**
+- The pre-baked terrain is now a DOM layer behind the game canvas, moved with a CSS transform that follows the camera. The game canvas clears to transparent and draws everything else on top. `?domterrain=0` restores the old blit.
+- Short 30 s samples: 1% low 59.5 in 2 of 3 runs with the layer, vs 29.9 in all baseline runs.
+
+**Full-match proof** (`docs/proof/2026-12-23-perf-1080p/`, box load average about 7–8)
+- 1920x1080, Fire won at 467 s: whole-match avg 53.5, 1% low 29.9. Target (1% low >= 55) **not met**.
+- 1280x800, Water won at 375 s: whole-match avg 55.7, 1% low 29.9. Worse than the scale pass (60 / 59.5).
+- Console errors: 0 at both sizes.
+- Sim unchanged: 40 headless matches give rows identical to the scale pass (Fire 47.5%, 365–578 s).
+
+**Next**
+- Re-measure on an idle box, baseline vs this change, full match. If the 1080p 1% low is still under 55, profile the DOM-layer path and check whether the terrain layer is being re-rastered on camera moves.
