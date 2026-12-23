@@ -16,6 +16,19 @@ const mctx = miniCanvas.getContext("2d")!;
 
 const sim = new GameSim(autoplayInit);
 const renderer = new GameRenderer();
+if (new URLSearchParams(window.location.search).get("domterrain") !== "0") {
+  const layer = renderer.terrainCanvas;
+  layer.id = "terrain-layer";
+  layer.style.position = "absolute";
+  layer.style.left = "0";
+  layer.style.top = "0";
+  layer.style.transformOrigin = "0 0";
+  layer.style.pointerEvents = "none";
+  layer.style.background = "#090c11";
+  canvas.parentElement!.insertBefore(layer, canvas);
+  canvas.style.position = "relative";
+  GameRenderer.domTerrain = layer;
+}
 
 const cam: Camera = { x: 0, y: 650, zoom: 1.0, shake: 0 };
 let cameraPanSpeed = 820;
