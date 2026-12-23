@@ -42,3 +42,29 @@
 - [ ] **Rung 5 — Depth Proposal:** Propose skirmish maps + progression scope to Jeremy before building.
 - [ ] **Rung 6 — Desktop Packaging:** Tauri/Electron offline build + Steamworks achievements and cloud saves.
 - [ ] **Rung 7 — Store Kit:** Steamworks-verified capsule sizes, screenshots, copy, tags, and trailer shot list.
+
+---
+
+## Pass Log
+
+### 2026-12-23 — Scale pass (`scale-pass`, off `rts-slice`)
+
+**Done**
+- Match length: AI-vs-AI matches now run **6.1–9.8 min** (was ~45 s for a Fire rush win, ~2 min otherwise). 40 seeded headless matches: all finished, min 365 s, median 493 s (8.2 min), max 578 s.
+- Balance: **Fire 47.5% / Water 52.5%** over those 40 matches (19 / 21). Both sides win.
+- All tuning lives in one file, `rts/src/balance.ts` (wall HP 9000, wall damage x0.04 with a late ramp, Water damage x1.2, per-commander AI settings, late all-in push at 8:00, claimed-core march delay, unit draw scale).
+- Unit readability: units drawn **1.75x** bigger; new original silhouettes per land and tier (Emberling dart with flame tail, Cinderhound four-legged hound, Pyre Titan horned strider with spiked pauldrons; Tideborn droplet, Riptide Lancer long lance hull, Abyssal Leviathan whale hull with tail fluke). Team-color ground plate under every unit (Water adds an inner ring), HP bar plus tier pips always shown. Collision radii, art direction and the five lands unchanged.
+- Headless balance runner: `rts/scripts/headless-sim.mjs`. Browser proof: `rts/scripts/scale-proof.mjs`.
+
+**Proof** (`docs/proof/2026-12-23-scale-pass/`)
+- Before/after: `before-battle-*.png` vs `after-battle-*.png`, `after-late-*.png`, at 1920x1080 and 1280x800.
+- Full matches to a result: 1920x1080 Fire won at 6:22; 1280x800 Water won at 8:41 (`after-end-*.png`).
+- FPS 1280x800: avg 60, 1% low 59.5 (whole match).
+- FPS 1920x1080: avg 57.9, 1% low 29.9 (whole match). The 1% low dips come from intermittent single dropped frames; the unchanged `rts-slice` baseline shows the same ~30 dips in the same rolling window (`fps-rolling-window-check.json`). Not yet a steady 60 at 1080p.
+- Console errors: 0. Failed requests: 0.
+- Balance data: `balance-sim-40.json`.
+
+**Next**
+- Find and remove the intermittent 1080p dropped frames (profile render at max army).
+- Rung 2: add Earth, Light, Dark with distinct silhouettes; extend the headless sim to all matchups.
+- Then game feel: hit, death and evolution feedback, original SFX.
