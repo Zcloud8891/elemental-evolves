@@ -1,0 +1,55 @@
+{
+  "r1080": {
+    "resolution": "1920x1080",
+    "winner": "fire",
+    "matchSeconds": 381.72,
+    "matchMinutes": 6.36,
+    "battleFps": {
+      "avg": 57.6,
+      "p1Low": 29.9,
+      "frames": 355,
+      "units": 40,
+      "atSimTime": 66.33
+    },
+    "wholeMatchFps": {
+      "avg": 57.9,
+      "p1Low": 29.9,
+      "frames": 22184
+    },
+    "consoleErrors": [],
+    "failedRequests": [],
+    "finalState": {
+      "time": 381.72,
+      "paused": false,
+      "winner": "fire",
+      "fireWallHp": 8311,
+      "waterWallHp": 0,
+      "fireTier": 3,
+      "waterTier": 3,
+      "fireKills": 260,
+      "fireEvo": 18,
+      "fireEssence": 1853,
+      "fireUnits": 56,
+      "waterUnits": 0,
+      "fireBuildings": 4,
+      "fireCores": 4,
+      "particles": 351,
+      "lastEvolution": {
+        "time": 378.58570000006495,
+        "x": 1404.5924006129374,
+        "y": 506.35135739791133,
+        "faction": "fire",
+        "tier": 3,
+        "name": "Pyre Titan"
+      },
+      "battleFocus": {
+        "x": 900,
+        "y": 900,
+        "intensity": 0
+      },
+      "fpsAvg": 58.1,
+      "fps1Low": 29.9,
+      "frameCount": 600
+    }
+  }
+}

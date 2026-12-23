@@ -1,4 +1,5 @@
 import { sound } from "./audio";
+import { applyBalance, BALANCE } from "./balance";
 import { WORLD_SIZE } from "./iso";
 import {
   ActiveFaction,
@@ -19,9 +20,7 @@ import {
   WallFort,
 } from "./types";
 
-const MAX_ARMY = 56;
 const MAX_PARTICLES = 520;
-const WALL_MAX_HP = 2400;
 
 export interface ScorchMark {
   x: number;
@@ -38,6 +37,8 @@ export interface EvolutionEvent {
   tier: Tier;
   name: string;
 }
+
+applyBalance();
 
 export class GameSim {
   public time = 0;
@@ -81,8 +82,8 @@ export class GameSim {
         faction: "fire",
         x: 325,
         y: 1475,
-        hp: WALL_MAX_HP,
-        maxHp: WALL_MAX_HP,
+        hp: BALANCE.wallMaxHp,
+        maxHp: BALANCE.wallMaxHp,
         radius: 64,
         flashTimer: 0,
       },
@@ -91,8 +92,8 @@ export class GameSim {
         faction: "water",
         x: 1475,
         y: 325,
-        hp: WALL_MAX_HP,
-        maxHp: WALL_MAX_HP,
+        hp: BALANCE.wallMaxHp,
+        maxHp: BALANCE.wallMaxHp,
         radius: 64,
         flashTimer: 0,
       },
@@ -147,8 +148,8 @@ export class GameSim {
         faction: "fire",
         x: 325,
         y: 1475,
-        hp: WALL_MAX_HP,
-        maxHp: WALL_MAX_HP,
+        hp: BALANCE.wallMaxHp,
+        maxHp: BALANCE.wallMaxHp,
         radius: 64,
         flashTimer: 0,
       },
@@ -157,8 +158,8 @@ export class GameSim {
         faction: "water",
         x: 1475,
         y: 325,
-        hp: WALL_MAX_HP,
-        maxHp: WALL_MAX_HP,
+        hp: BALANCE.wallMaxHp,
+        maxHp: BALANCE.wallMaxHp,
         radius: 64,
         flashTimer: 0,
       },
@@ -259,7 +260,7 @@ export class GameSim {
   }
 
   public spawnUnit(faction: ActiveFaction, tier: Tier, x: number, y: number): Unit | null {
-    if (this.countUnits(faction) >= MAX_ARMY) return null;
+    if (this.countUnits(faction) >= BALANCE.maxArmy) return null;
     const spec = UNIT_SPECS[faction][tier];
     const enemyWall = this.walls[faction === "fire" ? "water" : "fire"];
     const angle = Math.atan2(enemyWall.y - y, enemyWall.x - x);
@@ -358,7 +359,7 @@ export class GameSim {
     if (tier > fs.tier) return false;
     const spec = UNIT_SPECS[faction][tier];
     if (fs.essence < spec.cost) return false;
-    if (this.countUnits(faction) >= MAX_ARMY) return false;
+    if (this.countUnits(faction) >= BALANCE.maxArmy) return false;
 
     let sx = faction === "fire" ? 430 : 1370;
     let sy = faction === "fire" ? 1370 : 430;
@@ -423,7 +424,7 @@ export class GameSim {
     for (const f of ["fire", "water"] as ActiveFaction[]) {
       const ownedNeutral = this.cores.filter((c) => !c.isHome && c.owner === f).length;
       const conduits = this.countBuildings(f, "conduit");
-      const rate = 7.5 + ownedNeutral * 5.2 + conduits * 4.0;
+      const rate = BALANCE.income.base + ownedNeutral * BALANCE.income.perNeutralCore + conduits * BALANCE.income.perConduit;
       this.factions[f].essence += rate * dt;
       this.factions[f].coresClaimed = this.countCores(f);
     }
@@ -436,14 +437,14 @@ export class GameSim {
 
     this.aiTimer -= dt;
     if (this.aiTimer <= 0) {
-      this.aiTimer = 1.35;
-      this.runCommanderAI("water", false);
+      this.aiTimer = BALANCE.ai.water.tick;
+      this.runCommanderAI("water");
     }
     if (this.autoplay) {
       this.autoTimer -= dt;
       if (this.autoTimer <= 0) {
-        this.autoTimer = 1.05;
-        this.runCommanderAI("fire", true);
+        this.autoTimer = BALANCE.ai.fire.tick;
+        this.runCommanderAI("fire");
       }
     }
   }
@@ -495,10 +496,10 @@ export class GameSim {
 
       if (c.owner !== "neutral") {
         const relays = this.countBuildings(c.owner, "relay");
-        const speedMult = 1 + relays * 0.3;
+        const speedMult = 1 + relays * BALANCE.coreSpawn.relayBonus;
         c.spawnTimer -= dt * speedMult;
         if (c.spawnTimer <= 0) {
-          c.spawnTimer = c.isHome ? 5.1 : 7.6;
+          c.spawnTimer = c.isHome ? BALANCE.coreSpawn.home : BALANCE.coreSpawn.claimed;
           const factionTier = this.factions[c.owner].tier;
           const roll = Math.random();
           const spawnTier: Tier =
@@ -515,6 +516,9 @@ export class GameSim {
             if (c.isHome) {
               u.targetX = c.x + dir * 270;
               u.targetY = c.y - dir * 270;
+            } else if (this.time < BALANCE.claimedCoreMarchAfter) {
+              u.targetX = c.x + dir * 120;
+              u.targetY = c.y - dir * 120;
             } else {
               u.targetX = enemyWall.x;
               u.targetY = enemyWall.y;
@@ -808,7 +812,8 @@ export class GameSim {
 
     const ew = this.walls[enemyFaction];
     if (Math.hypot(ew.x - p.targetX, ew.y - p.targetY) <= hitRadius + ew.radius + 8) {
-      ew.hp = Math.max(0, ew.hp - p.damage * (p.tier === 3 ? 1.35 : 1));
+      ew.hp = Math.max(0, ew.hp - p.damage * (p.tier === 3 ? 1.35 : 1) *
+        (BALANCE.wallDamageMult + Math.max(0, (this.time - BALANCE.wallDamageRampAfter) / 60) * BALANCE.wallDamageRampPerMin));
       ew.flashTimer = 0.14;
       if (enemyFaction === this.playerFaction && this.wallWarnCooldown <= 0) {
         this.wallWarnCooldown = 8;
@@ -1126,7 +1131,8 @@ export class GameSim {
     return { x: bestX, y: bestY, intensity: bestScore };
   }
 
-  private runCommanderAI(faction: ActiveFaction, aggressive: boolean): void {
+  private runCommanderAI(faction: ActiveFaction): void {
+    const ai = BALANCE.ai[faction];
     const fs = this.factions[faction];
     const enemyWall = this.walls[faction === "fire" ? "water" : "fire"];
 
@@ -1163,12 +1169,12 @@ export class GameSim {
       tryBuild("relay");
     } else if (conduits < 1 && fs.essence >= BUILDING_SPECS.conduit.cost) {
       tryBuild("conduit");
-    } else if (turrets < 2 && fs.essence >= BUILDING_SPECS.turret.cost && this.time > 14) {
+    } else if (turrets < 2 && fs.essence >= BUILDING_SPECS.turret.cost && this.time > BALANCE.ai.turretAfter) {
       tryBuild("turret");
     }
 
     const desiredTier: Tier = fs.tier;
-    if (fs.essence >= UNIT_SPECS[faction][desiredTier].cost + (aggressive ? 10 : 45)) {
+    if (fs.essence >= UNIT_SPECS[faction][desiredTier].cost + ai.trainReserve) {
       this.trainUnit(faction, desiredTier);
     }
 
@@ -1176,19 +1182,19 @@ export class GameSim {
     const idleOrReady = myUnits.filter((u) => u.order === "idle");
 
     const unclaimed = this.cores.filter((c) => !c.isHome && c.owner !== faction);
-    if (unclaimed.length > 0 && myUnits.length >= 4) {
+    if (unclaimed.length > 0 && myUnits.length >= 4 && this.time < BALANCE.latePushAfter) {
       const targetCore = unclaimed.sort(
         (a, b) =>
           Math.hypot(a.x - this.walls[faction].x, a.y - this.walls[faction].y) -
           Math.hypot(b.x - this.walls[faction].x, b.y - this.walls[faction].y)
       )[0];
-      const squad = (idleOrReady.length >= 3 ? idleOrReady : myUnits).slice(0, aggressive ? 7 : 5);
+      const squad = (idleOrReady.length >= 3 ? idleOrReady : myUnits).slice(0, ai.claimSquad);
       this.issueCommand(squad, "attackMove", targetCore.x, targetCore.y);
     }
 
-    const pushThreshold = aggressive ? 8 : 11;
+    const pushThreshold = ai.pushThreshold;
     if (myUnits.length >= pushThreshold) {
-      const attackers = myUnits.filter((u) => u.order === "idle" || (aggressive && this.time > 28));
+      const attackers = myUnits.filter((u) => u.order === "idle" || this.time > ai.pushAllAfter);
       if (attackers.length >= 5) {
         this.issueCommand(attackers, "attackMove", enemyWall.x, enemyWall.y, enemyWall.id);
       }
