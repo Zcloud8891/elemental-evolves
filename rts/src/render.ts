@@ -25,7 +25,8 @@ export interface RenderOverlayState {
 }
 
 export class GameRenderer {
-  private terrainCanvas: HTMLCanvasElement;
+  public static domTerrain: HTMLCanvasElement | null = null;
+  public terrainCanvas: HTMLCanvasElement;
   private terrainOriginX = 0;
   private terrainOriginY = 0;
 
@@ -292,8 +293,12 @@ export class GameRenderer {
     overlay: RenderOverlayState
   ): void {
     ctx.save();
-    ctx.fillStyle = "#090c11";
-    ctx.fillRect(0, 0, viewW, viewH);
+    if (GameRenderer.domTerrain) {
+      ctx.clearRect(0, 0, viewW, viewH);
+    } else {
+      ctx.fillStyle = "#090c11";
+      ctx.fillRect(0, 0, viewW, viewH);
+    }
 
     // Apply camera transform + micro-shake
     const shakeX = cam.shake > 0.2 ? (Math.random() - 0.5) * cam.shake * 2 : 0;
@@ -304,7 +309,15 @@ export class GameRenderer {
     ctx.translate(-cam.x, -cam.y);
 
     // 1. Pre-baked terrain
-    ctx.drawImage(this.terrainCanvas, -this.terrainOriginX, -this.terrainOriginY);
+    if (GameRenderer.domTerrain) {
+      const layer = GameRenderer.domTerrain;
+      const tx = viewW * 0.5 + shakeX - cam.x * cam.zoom;
+      const ty = viewH * 0.5 + shakeY - cam.y * cam.zoom;
+      const t = "translate(" + tx + "px, " + ty + "px) scale(" + cam.zoom + ") translate(" + -this.terrainOriginX + "px, " + -this.terrainOriginY + "px)";
+      if (layer.style.transform !== t) layer.style.transform = t;
+    } else {
+      ctx.drawImage(this.terrainCanvas, -this.terrainOriginX, -this.terrainOriginY);
+    }
 
     // 2. Scorch decals
     for (const s of sim.scorches) {
